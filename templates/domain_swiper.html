@@ -1,0 +1,164 @@
+{% extends "domain_base.html" %}
+{% block domain_content %}
+<div class="section">
+  <div class="section__header">
+    <h1 class="section__title">{{ _('domain_swiper') }}</h1>
+    <p class="section__title-note" style="color:#888;margin-top:6px;">
+      每一张轮播图单独一行：可以直接上传图片，也可以填图片链接；不用再手写 JSON。
+    </p>
+  </div>
+  <div class="section__body typo">
+    <form method="post" id="swiper-form">
+      <div class="row">
+        <div class="medium-8 columns form__item">
+          <label class="checkbox">
+            <input type="checkbox" name="loop" value="on" class="checkbox"
+              {%- if ssdict.loop %} checked{% endif -%}
+            >{{ _('swiper_loop') }}
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" name="autoplay" value="on" class="checkbox"
+              {%- if ssdict.autoplay %} checked{% endif -%}
+            >{{ _('swiper_autoplay') }}
+          </label>
+          <label>
+            <p>{{ _('swiper_interval') }}（毫秒，勾选「{{ _('swiper_autoplay') }}」后生效）</p>
+            <input name="interval" placeholder="3000" value="{{ ssdict.interval|default('') }}" class="textbox">
+          </label>
+        </div>
+      </div>
+
+      <div class="swiper-list" id="swiper-slides"
+           data-upload-url="{{ uploadUrl }}"
+           data-image-url-tpl="{{ url('domain_swiper_image', { name: '__NAME__' }) }}">
+        {% for slide in slides %}
+        <div class="swiper-item" data-slide>
+          <div class="swiper-item__no">{{ loop.index }}</div>
+          <div class="swiper-item__thumb-wrap">
+            <img class="swiper-item__thumb" data-preview src="{{ slide.img }}" alt="">
+          </div>
+          <div class="swiper-item__fields">
+            <label class="swiper-field">
+              <span class="swiper-field__label">{{ _('swiper_image') }}</span>
+              <input class="textbox" type="text" name="img" data-img value="{{ slide.img }}"
+                     placeholder="{{ _('swiper_image_hint') }}">
+            </label>
+            <label class="swiper-field">
+              <span class="swiper-field__label">{{ _('swiper_title') }}</span>
+              <input class="textbox" type="text" name="title" value="{{ slide.title }}"
+                     placeholder="{{ _('swiper_title_hint') }}">
+            </label>
+            <label class="swiper-field">
+              <span class="swiper-field__label">{{ _('swiper_url') }}</span>
+              <input class="textbox" type="text" name="url" value="{{ slide.url }}"
+                     placeholder="{{ _('swiper_url_hint') }}">
+            </label>
+          </div>
+          <div class="swiper-item__tools">
+            <input type="file" accept="image/*" data-file hidden>
+            <button type="button" class="rounded button" data-act="upload">{{ _('swiper_upload') }}</button>
+            <span class="swiper-item__hint" data-hint></span>
+            <button type="button" class="rounded button" data-act="up" title="{{ _('swiper_move_up') }}">↑</button>
+            <button type="button" class="rounded button" data-act="down" title="{{ _('swiper_move_down') }}">↓</button>
+            <button type="button" class="rounded button swiper-danger" data-act="del">{{ _('swiper_delete') }}</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="row">
+        <div class="medium-8 columns form__item">
+          <button type="button" class="rounded button" id="swiper-add">＋ {{ _('swiper_add_slide') }}</button>
+          <p class="swiper-empty" id="swiper-empty" style="{% if slides.length %}display:none{% endif %}">
+            {{ _('swiper_empty') }}
+          </p>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="medium-8 columns form__item end">
+          <button class="rounded primary button" type="submit">
+            {% if initialize %}{{ _('initialize') }}{% else %}{{ _('Save All Changes') }}{% endif %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# 新增一行时克隆这份模板；改动上面的行结构时记得同步改这里 #}
+<template id="swiper-item-tpl">
+  <div class="swiper-item" data-slide>
+    <div class="swiper-item__no"></div>
+    <div class="swiper-item__thumb-wrap">
+      <img class="swiper-item__thumb" data-preview src="" alt="">
+    </div>
+    <div class="swiper-item__fields">
+      <label class="swiper-field">
+        <span class="swiper-field__label">图片</span>
+        <input class="textbox" type="text" name="img" data-img value="" placeholder="可以直接上传，也可以填外部图片链接">
+      </label>
+      <label class="swiper-field">
+        <span class="swiper-field__label">标题</span>
+        <input class="textbox" type="text" name="title" value="" placeholder="鼠标悬停在图片上时显示的文字">
+      </label>
+      <label class="swiper-field">
+        <span class="swiper-field__label">点击跳转</span>
+        <input class="textbox" type="text" name="url" value="" placeholder="点击这张图要跳到哪里，留空则不跳转">
+      </label>
+    </div>
+    <div class="swiper-item__tools">
+      <input type="file" accept="image/*" data-file hidden>
+      <button type="button" class="rounded button" data-act="upload">上传图片</button>
+      <span class="swiper-item__hint" data-hint></span>
+      <button type="button" class="rounded button" data-act="up" title="上移">↑</button>
+      <button type="button" class="rounded button" data-act="down" title="下移">↓</button>
+      <button type="button" class="rounded button swiper-danger" data-act="del">删除</button>
+    </div>
+  </div>
+</template>
+
+<style>
+  .swiper-list { margin: 8px 0 16px; }
+  .swiper-item {
+    display: grid;
+    grid-template-columns: 32px 150px 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(128, 128, 128, .32);
+    border-radius: 8px;
+    background: rgba(128, 128, 128, .05);
+  }
+  .swiper-item__no {
+    font-size: 18px; font-weight: 700; line-height: 28px;
+    text-align: center; color: #888; font-family: Consolas, monospace;
+  }
+  .swiper-item__thumb-wrap {
+    width: 150px; height: 84px; border-radius: 6px; overflow: hidden;
+    border: 1px solid rgba(128, 128, 128, .25); background: rgba(128, 128, 128, .12);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .swiper-item__thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .swiper-item__fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .swiper-field { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .swiper-field__label { flex: 0 0 68px; color: #888; font-size: 13px; text-align: right; }
+  .swiper-field .textbox { flex: 1 1 auto; min-width: 0; }
+  .swiper-item__tools {
+    grid-column: 2 / -1;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .swiper-item__hint { color: #888; font-size: 12px; }
+  .swiper-danger { color: #d9534f; }
+  .swiper-empty { color: #888; margin: 10px 0 0; }
+  @media (max-width: 860px) {
+    .swiper-item { grid-template-columns: 24px 1fr; }
+    .swiper-item__thumb-wrap { grid-column: 2; }
+    .swiper-item__fields { grid-column: 2; }
+    .swiper-field { flex-direction: column; align-items: stretch; gap: 4px; }
+    .swiper-field__label { text-align: left; }
+  }
+</style>
+{% endblock %}
